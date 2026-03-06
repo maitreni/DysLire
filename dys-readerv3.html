@@ -1,0 +1,1818 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DysLire – Lecture facile pour tous</title>
+<!-- Import libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Quicksand:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #fdf6ee;
+    --surface: #ffffff;
+    --surface2: #f5ede0;
+    --accent1: #ff6b6b;
+    --accent2: #4ecdc4;
+    --accent3: #ffe66d;
+    --accent4: #a78bfa;
+    --text: #2d2d2d;
+    --text-light: #7a7a7a;
+    --border: #e8d8c4;
+    --syl-blue: #1a6fc4;
+    --syl-red: #d62828;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    --radius: 16px;
+    --font-size: 18px;
+    --line-height: 1.8;
+    --letter-spacing: 0.05em;
+    --word-spacing: 0.15em;
+    --font-family: 'Nunito', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-family);
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* ===== DARK MODE ===== */
+  body.dark {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --surface2: #0f3460;
+    --text: #e8e8e8;
+    --text-light: #a0a0a0;
+    --border: #2a3a5e;
+    --syl-blue: #64b5f6;
+    --syl-red: #ff6b6b;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: var(--surface);
+    border-bottom: 3px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+    flex-wrap: wrap;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+
+  .logo-icon {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, var(--accent1), var(--accent4));
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  .logo-text {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .logo-text span { color: var(--accent1); }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 50px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    font-family: var(--font-family);
+    font-size: 0.875rem;
+    font-weight: 700;
+    transition: all 0.2s;
+    white-space: nowrap;
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-primary { background: var(--accent1); color: white; border-color: var(--accent1); }
+  .btn-secondary { background: var(--accent2); color: white; border-color: var(--accent2); }
+  .btn-purple { background: var(--accent4); color: white; border-color: var(--accent4); }
+  .btn-yellow { background: var(--accent3); color: #2d2d2d; border-color: var(--accent3); }
+  .btn-outline { background: transparent; border-color: var(--border); }
+  .btn-outline:hover { background: var(--surface2); }
+  .btn.active { box-shadow: 0 0 0 3px rgba(78,205,196,0.4); transform: translateY(-2px); }
+
+  .btn-icon {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
+    font-size: 1.1rem;
+  }
+
+  /* ===== LAYOUT ===== */
+  .app-layout {
+    display: flex;
+    height: calc(100vh - 72px);
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    width: 300px;
+    background: var(--surface);
+    border-right: 2px solid var(--border);
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    flex-shrink: 0;
+    transition: width 0.3s, opacity 0.3s;
+  }
+
+  .sidebar.collapsed {
+    width: 0;
+    padding: 0;
+    overflow: hidden;
+    opacity: 0;
+  }
+
+  .section-title {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    margin-bottom: 10px;
+  }
+
+  /* ===== SLIDERS ===== */
+  .setting-row {
+    margin-bottom: 14px;
+  }
+
+  .setting-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .setting-value {
+    background: var(--accent2);
+    color: white;
+    border-radius: 20px;
+    padding: 1px 8px;
+    font-size: 0.75rem;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 6px;
+    background: var(--border);
+    border-radius: 10px;
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    background: var(--accent2);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    transition: transform 0.2s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* ===== COLOR SWATCHES ===== */
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .color-swatch {
+    height: 36px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .color-swatch:hover { transform: scale(1.08); }
+  .color-swatch.active { border-color: var(--accent4); box-shadow: 0 0 0 2px var(--accent4); }
+
+  .colors-bg { background: var(--bg); border: 2px solid var(--border); }
+
+  /* ===== FONT OPTIONS ===== */
+  .font-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .font-option {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    font-size: 0.9rem;
+    background: var(--surface2);
+    transition: all 0.2s;
+    font-weight: 600;
+  }
+
+  .font-option:hover { border-color: var(--accent2); }
+  .font-option.active { border-color: var(--accent2); background: rgba(78,205,196,0.15); }
+  .font-option[data-font="OpenDyslexic"] { font-family: 'OpenDyslexic', sans-serif; }
+  .font-option[data-font="Luciole"] { font-family: 'Luciole', sans-serif; }
+
+  /* ===== CONTRAST PRESETS ===== */
+  .contrast-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .contrast-btn {
+    padding: 10px;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .contrast-btn:hover { transform: scale(1.04); }
+  .contrast-btn.active { border-color: var(--accent4) !important; box-shadow: 0 0 0 2px var(--accent4); }
+
+  /* ===== MAIN CONTENT ===== */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .toolbar {
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .toolbar-sep {
+    width: 2px;
+    height: 28px;
+    background: var(--border);
+    margin: 0 4px;
+    border-radius: 2px;
+  }
+
+  .editor-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .text-container {
+    width: 100%;
+    max-width: 860px;
+  }
+
+  /* ===== EDITABLE TEXT ===== */
+  #text-display {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 32px;
+    min-height: 300px;
+    font-size: var(--font-size);
+    line-height: var(--line-height);
+    letter-spacing: var(--letter-spacing);
+    word-spacing: var(--word-spacing);
+    font-family: var(--font-family);
+    border: 2px solid var(--border);
+    outline: none;
+    transition: font-size 0.2s, line-height 0.2s, letter-spacing 0.2s;
+    color: var(--text);
+    box-shadow: var(--shadow);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  #text-display:focus { border-color: var(--accent2); }
+
+  #text-display[contenteditable="false"] { cursor: default; }
+
+  .placeholder-text { color: var(--text-light); font-style: italic; pointer-events: none; }
+
+  /* ===== SYLLABLE COLORING ===== */
+  .syl-1 { color: var(--syl-blue); font-weight: 700; }
+  .syl-2 { color: var(--syl-red); font-weight: 700; }
+
+  .word-highlight {
+    background: rgba(255, 230, 109, 0.5);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+
+  /* ===== READING RULER ===== */
+  .reading-ruler {
+    position: fixed;
+    left: 0;
+    right: 0;
+    height: 2.5em;
+    background: rgba(255, 230, 109, 0.25);
+    border-top: 2px solid rgba(255,200,0,0.6);
+    border-bottom: 2px solid rgba(255,200,0,0.6);
+    pointer-events: none;
+    z-index: 50;
+    display: none;
+    transition: top 0.05s;
+  }
+
+  /* ===== AUDIO CONTROLS ===== */
+  .audio-bar {
+    background: var(--surface);
+    border-top: 2px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .audio-bar .btn-icon { width: 48px; height: 48px; font-size: 1.2rem; }
+  .audio-btn-play { background: var(--accent1); color: white; }
+  .audio-btn-pause { background: var(--accent3); color: #2d2d2d; }
+  .audio-btn-stop { background: var(--surface2); }
+
+  .audio-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .speed-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    padding: 6px 12px;
+    border-radius: 50px;
+  }
+
+  .speed-control input[type="range"] {
+    width: 80px;
+  }
+
+  .status-bar {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--text-light);
+    background: var(--surface2);
+    padding: 6px 14px;
+    border-radius: 50px;
+    font-weight: 600;
+  }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress-wrap {
+    flex: 1;
+    min-width: 120px;
+    height: 8px;
+    background: var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent4));
+    width: 0%;
+    transition: width 0.3s;
+    border-radius: 10px;
+  }
+
+  /* ===== TOGGLE SWITCH ===== */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .toggle-label { font-size: 0.875rem; font-weight: 600; }
+
+  .toggle {
+    position: relative;
+    width: 44px;
+    height: 24px;
+  }
+
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 24px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 18px;
+    height: 18px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.3s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+
+  .toggle input:checked + .toggle-slider { background: var(--accent2); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 32px;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    transform: translateY(20px);
+    transition: transform 0.3s;
+  }
+
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal h2 { font-size: 1.4rem; margin-bottom: 8px; }
+  .modal p { color: var(--text-light); font-size: 0.9rem; margin-bottom: 20px; }
+
+  .modal textarea {
+    width: 100%;
+    height: 160px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    padding: 14px;
+    font-family: var(--font-family);
+    font-size: 0.9rem;
+    resize: vertical;
+    background: var(--surface2);
+    color: var(--text);
+    outline: none;
+    margin-bottom: 16px;
+  }
+
+  .modal textarea:focus { border-color: var(--accent2); }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ===== SIDEBAR TOGGLE ===== */
+  .sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer;
+    color: var(--text);
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .sidebar-toggle:hover { background: var(--accent2); color: white; border-color: var(--accent2); }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .app-layout { flex-direction: column; height: auto; min-height: calc(100vh - 64px); }
+    .sidebar { width: 100%; border-right: none; border-bottom: 2px solid var(--border); max-height: 0; padding: 0; overflow: hidden; opacity: 0; transition: max-height 0.4s, padding 0.4s, opacity 0.3s; }
+    .sidebar.mobile-open { max-height: 1200px; padding: 20px; opacity: 1; }
+    .sidebar.collapsed { width: 100%; }
+    .main { height: auto; }
+    .editor-area { padding: 16px; }
+    #text-display { padding: 20px; }
+    .audio-bar { padding: 10px 12px; gap: 8px; }
+    .progress-wrap { min-width: 60px; }
+    .logo-text { font-size: 1.2rem; }
+  }
+
+  @media (max-width: 480px) {
+    .toolbar { gap: 4px; padding: 8px; }
+    .btn { padding: 6px 10px; font-size: 0.8rem; }
+    .btn-icon { width: 34px; height: 34px; font-size: 1rem; }
+  }
+
+  /* ===== OPENDYSLEXIC FONT (CDN) ===== */
+  @font-face {
+    font-family: 'OpenDyslexic';
+    src: url('https://cdnjs.cloudflare.com/ajax/libs/opendyslexic/0.91.12/OpenDyslexic-Regular.otf') format('opentype');
+    font-weight: normal;
+  }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes pop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .pop { animation: pop 0.25s ease forwards; }
+
+  /* ===== SPEAKING HIGHLIGHT ===== */
+  .speaking { background: rgba(78,205,196,0.3) !important; border-radius: 3px; }
+
+  /* ===== TOOLTIP ===== */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2d2d2d;
+    color: white;
+    font-size: 0.72rem;
+    padding: 4px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 999;
+    font-weight: 600;
+  }
+
+  /* ===== WORD CARD ===== */
+  .word-card {
+    display: inline;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-radius: 3px;
+  }
+
+  .word-card:hover { background: rgba(167,139,250,0.2); }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: var(--surface2); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent2); }
+</style>
+</head>
+<body>
+
+<!-- READING RULER -->
+<div class="reading-ruler" id="ruler"></div>
+
+<!-- HEADER -->
+<header>
+  <button class="sidebar-toggle" id="sidebarToggle" title="Paramètres" aria-label="Ouvrir les paramètres">⚙️</button>
+  <a href="#" class="logo">
+    <div class="logo-icon">📖</div>
+    <span class="logo-text">Dys<span>Lire</span></span>
+  </a>
+  <div class="header-actions">
+    <button class="btn btn-outline" id="loadSampleBtn" data-tip="Texte exemple">📄 Exemple</button>
+    <button class="btn btn-yellow" id="importBtn" data-tip="Importer un fichier (.txt, .docx, .pdf)">📂 Importer</button>
+    <button class="btn btn-secondary" id="exportBtn" data-tip="Exporter le texte">💾 Exporter</button>
+    <button class="btn btn-outline" id="darkModeBtn" data-tip="Mode sombre">🌙</button>
+    <button class="btn btn-outline" id="helpBtn" data-tip="Aide">❓</button>
+  </div>
+</header>
+
+<!-- APP LAYOUT -->
+<div class="app-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar collapsed" id="sidebar">
+
+    <!-- POLICE -->
+    <div>
+      <div class="section-title">🔤 Police</div>
+      <div class="font-options">
+        <div class="font-option active" data-font="Nunito" style="font-family:'Nunito'">Nunito (défaut)</div>
+        <div class="font-option" data-font="OpenDyslexic" style="font-family:'OpenDyslexic', sans-serif">OpenDyslexic</div>
+        <div class="font-option" data-font="Georgia" style="font-family:Georgia">Georgia (sérif)</div>
+        <div class="font-option" data-font="Courier New" style="font-family:'Courier New'">Courier (mono)</div>
+        <div class="font-option" data-font="Arial" style="font-family:Arial">Arial (simple)</div>
+      </div>
+    </div>
+
+    <!-- TAILLE & ESPACEMENT -->
+    <div>
+      <div class="section-title">📏 Taille & Espacement</div>
+      <div class="setting-row">
+        <div class="setting-label">Taille du texte <span class="setting-value" id="fontSizeVal">18px</span></div>
+        <input type="range" id="fontSizeRange" min="14" max="36" value="18">
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Interligne <span class="setting-value" id="lineHeightVal">1.8</span></div>
+        <input type="range" id="lineHeightRange" min="12" max="30" value="18">
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Espacement lettres <span class="setting-value" id="letterVal">0.05em</span></div>
+        <input type="range" id="letterRange" min="0" max="20" value="5">
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Espacement mots <span class="setting-value" id="wordVal">0.15em</span></div>
+        <input type="range" id="wordRange" min="0" max="30" value="15">
+      </div>
+    </div>
+
+    <!-- COULEUR DU FOND -->
+    <div>
+      <div class="section-title">🎨 Couleur du fond</div>
+      <div class="contrast-grid">
+        <div class="contrast-btn active" data-bg="#fdf6ee" data-text="#2d2d2d" data-surface="#ffffff" style="background:#fdf6ee;color:#2d2d2d;border:2px solid #e8d8c4">Crème</div>
+        <div class="contrast-btn" data-bg="#fff" data-text="#2d2d2d" data-surface="#f5f5f5" style="background:#fff;color:#2d2d2d;border:2px solid #ddd">Blanc</div>
+        <div class="contrast-btn" data-bg="#e8f4e8" data-text="#1a3a1a" data-surface="#d4ebcc" style="background:#e8f4e8;color:#1a3a1a;border:2px solid #aad4a0">Vert doux</div>
+        <div class="contrast-btn" data-bg="#fef9c3" data-text="#1a1a00" data-surface="#fffde7" style="background:#fef9c3;color:#1a1a00;border:2px solid #f9e64f">Jaune</div>
+        <div class="contrast-btn" data-bg="#e3f2fd" data-text="#0d2b4e" data-surface="#bbdefb" style="background:#e3f2fd;color:#0d2b4e;border:2px solid #90caf9">Bleu clair</div>
+        <div class="contrast-btn" data-bg="#1a1a2e" data-text="#e8e8e8" data-surface="#16213e" style="background:#1a1a2e;color:#e8e8e8;border:2px solid #2a3a5e">Nuit</div>
+        <div class="contrast-btn" data-bg="#000" data-text="#fff" data-surface="#111" style="background:#000;color:#fff;border:2px solid #333">Noir/Blanc</div>
+        <div class="contrast-btn" data-bg="#ffdc00" data-text="#000" data-surface="#ffe75a" style="background:#ffdc00;color:#000;border:2px solid #f0c000">Fort</div>
+      </div>
+    </div>
+
+    <!-- SYLLABES -->
+    <div>
+      <div class="section-title">🔵🔴 Syllabes</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Colorer les syllabes</span>
+        <label class="toggle">
+          <input type="checkbox" id="sylToggle">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <div style="flex:1">
+          <div class="setting-label" style="margin-bottom:4px;font-size:0.8rem">Couleur 1</div>
+          <input type="color" id="sylColor1" value="#1a6fc4" style="width:100%;height:36px;border-radius:8px;border:2px solid var(--border);cursor:pointer;background:none">
+        </div>
+        <div style="flex:1">
+          <div class="setting-label" style="margin-bottom:4px;font-size:0.8rem">Couleur 2</div>
+          <input type="color" id="sylColor2" value="#d62828" style="width:100%;height:36px;border-radius:8px;border:2px solid var(--border);cursor:pointer;background:none">
+        </div>
+      </div>
+    </div>
+
+    <!-- AIDES VISUELLES -->
+    <div>
+      <div class="section-title">👁️ Aides visuelles</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Règle de lecture</span>
+        <label class="toggle">
+          <input type="checkbox" id="rulerToggle">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Surligner mot lu</span>
+        <label class="toggle">
+          <input type="checkbox" id="highlightToggle" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Largeur réduite</span>
+        <label class="toggle">
+          <input type="checkbox" id="narrowToggle">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <div class="toolbar">
+      <button class="btn btn-primary" id="editModeBtn" data-tip="Modifier le texte">✏️ Éditer</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-outline" id="textImportBtn" data-tip="Coller du texte">📋 Coller</button>
+      <button class="btn btn-outline" id="clearBtn" data-tip="Effacer tout">🗑️</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-secondary" id="sylBtn" data-tip="Colorier les syllabes">🔵 Syllabes</button>
+      <button class="btn btn-outline" id="clearSylBtn" data-tip="Retirer les couleurs">✖ Retirer couleurs</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-purple" id="readSelBtn" data-tip="Lire la sélection">🔊 Lire sélection</button>
+      <button class="btn btn-outline" id="readAllBtn" data-tip="Lire tout">▶ Lire tout</button>
+    </div>
+
+    <div class="editor-area">
+      <div class="text-container">
+        <div id="text-display" contenteditable="false" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Zone de texte principale">
+          <span class="placeholder-text">✨ Collez ou tapez votre texte ici…\n\nUtilisez le bouton "✏️ Éditer" pour écrire, ou "📋 Coller" pour importer du texte.\nEnsuite, explorez les paramètres ⚙️ pour adapter la lecture à vos besoins !</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- AUDIO BAR -->
+    <div class="audio-bar" id="audioBar">
+      <span class="audio-label">🔊 Lecture</span>
+      <button class="btn btn-icon audio-btn-play" id="playBtn" title="Lire">▶</button>
+      <button class="btn btn-icon audio-btn-pause" id="pauseBtn" title="Pause" style="display:none">⏸</button>
+      <button class="btn btn-icon audio-btn-stop" id="stopBtn" title="Arrêter">⏹</button>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="speed-control">
+        <span style="font-size:0.75rem;font-weight:700">🐢</span>
+        <input type="range" id="speedRange" min="5" max="20" value="10" title="Vitesse">
+        <span style="font-size:0.75rem;font-weight:700">🐇</span>
+        <span class="setting-value" id="speedVal">1.0×</span>
+      </div>
+      <div class="status-bar" id="statusBar">Prêt</div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL IMPORT -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal" style="max-width:520px">
+    <h2>📂 Importer un fichier</h2>
+    <p>Choisissez un fichier à importer. Les formats supportés sont <strong>.txt</strong>, <strong>.docx</strong> et <strong>.pdf</strong>.</p>
+
+    <!-- Drop zone -->
+    <div id="dropZone" style="border:3px dashed var(--border);border-radius:14px;padding:32px 20px;text-align:center;cursor:pointer;transition:all 0.2s;margin-bottom:16px;background:var(--surface2)">
+      <div style="font-size:2.5rem;margin-bottom:8px">📁</div>
+      <div style="font-weight:700;font-size:1rem;color:var(--text)">Glissez votre fichier ici</div>
+      <div style="color:var(--text-light);font-size:0.85rem;margin:4px 0 12px">.txt · .docx · .pdf</div>
+      <button class="btn btn-primary" id="browseFileBtn">Parcourir…</button>
+    </div>
+
+    <div style="border-top:2px solid var(--border);padding-top:14px">
+      <div style="font-weight:700;font-size:0.85rem;margin-bottom:8px;color:var(--text-light)">Ou collez du texte :</div>
+      <textarea id="importTextarea" placeholder="Collez votre texte ici…" style="width:100%;height:100px;border-radius:12px;border:2px solid var(--border);padding:12px;font-family:var(--font-family);font-size:0.9rem;resize:vertical;background:var(--surface2);color:var(--text);outline:none;margin-bottom:12px"></textarea>
+    </div>
+
+    <div id="importStatus" style="font-size:0.85rem;color:var(--accent2);font-weight:700;min-height:20px;margin-bottom:8px"></div>
+
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="cancelImport">Annuler</button>
+      <button class="btn btn-primary" id="confirmImport">✅ Importer le texte</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EXPORT -->
+<div class="modal-overlay" id="exportModal">
+  <div class="modal" style="max-width:460px">
+    <h2>💾 Exporter le document</h2>
+    <p>Choisissez le format d'export. Le texte avec ses couleurs de syllabes sera inclus si actif.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:20px 0">
+
+      <div class="export-card" id="exportTxt" style="border:2px solid var(--border);border-radius:14px;padding:20px 10px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--surface2)">
+        <div style="font-size:2.2rem">📄</div>
+        <div style="font-weight:800;margin:6px 0 2px">.TXT</div>
+        <div style="font-size:0.72rem;color:var(--text-light)">Texte brut</div>
+      </div>
+
+      <div class="export-card" id="exportDocx" style="border:2px solid var(--border);border-radius:14px;padding:20px 10px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--surface2)">
+        <div style="font-size:2.2rem">📝</div>
+        <div style="font-weight:800;margin:6px 0 2px">.DOCX</div>
+        <div style="font-size:0.72rem;color:var(--text-light)">Word • couleurs</div>
+      </div>
+
+      <div class="export-card" id="exportPdf" style="border:2px solid var(--border);border-radius:14px;padding:20px 10px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--surface2)">
+        <div style="font-size:2.2rem">📕</div>
+        <div style="font-weight:800;margin:6px 0 2px">.PDF</div>
+        <div style="font-size:0.72rem;color:var(--text-light)">Impression</div>
+      </div>
+
+    </div>
+    <div id="exportStatus" style="font-size:0.85rem;color:var(--accent2);font-weight:700;min-height:20px;margin-bottom:8px;text-align:center"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="cancelExport">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AIDE -->
+<div class="modal-overlay" id="helpModal">
+  <div class="modal" style="max-width:600px">
+    <h2>❓ Guide d'utilisation</h2>
+    <div style="color:var(--text);font-size:0.9rem;line-height:1.8;max-height:400px;overflow-y:auto;padding-right:8px">
+      <p><strong>⚙️ Paramètres</strong> — Cliquez sur l'icône ⚙️ en haut à gauche pour ouvrir le panneau de réglages. Vous pouvez modifier la police, la taille, l'espacement et les couleurs.</p><br>
+      <p><strong>✏️ Éditer</strong> — Activez le mode édition pour taper directement dans la zone de texte.</p><br>
+      <p><strong>📋 Coller</strong> — Importez un texte depuis le presse-papier ou en le collant dans la fenêtre.</p><br>
+      <p><strong>🔵🔴 Syllabes</strong> — Le bouton "Syllabes" colorie les syllabes en alternant deux couleurs pour faciliter la lecture. Personnalisez les couleurs dans les paramètres.</p><br>
+      <p><strong>🔊 Lecture audio</strong> — Appuyez sur ▶ pour lire le texte à voix haute. Ajustez la vitesse avec le curseur. La règle de lecture suit automatiquement le mot prononcé.</p><br>
+      <p><strong>👁️ Règle de lecture</strong> — Active une ligne guide qui suit votre souris pour ne pas perdre sa place dans le texte.</p><br>
+      <p><strong>📂 Importer</strong> — Importez un fichier <strong>.txt</strong>, <strong>.docx</strong> (Word) ou <strong>.pdf</strong>. Glissez-déposez le fichier dans la zone ou cliquez sur "Parcourir". Vous pouvez aussi coller du texte directement.</p><br>
+      <p><strong>💾 Exporter</strong> — Exportez votre texte (avec les couleurs de syllabes si actives) en <strong>.txt</strong>, <strong>.docx</strong> (Word) ou <strong>.pdf</strong>.</p><br>
+    </div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn btn-primary" id="closeHelp">Compris ! 👍</button>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer style="background:var(--surface);border-top:2px solid var(--border);padding:10px 24px;text-align:center;font-size:0.78rem;color:var(--text-light);font-family:var(--font-family);font-weight:600;letter-spacing:0.03em;">
+  💡 Imaginé par <strong style="color:var(--text)">Nicolas Maître</strong> · 2026 &nbsp;|&nbsp; Codé par <strong style="color:var(--accent4)">Claude.ai</strong>
+</footer>
+
+<!-- FILE INPUT -->
+<input type="file" id="fileInput" accept=".txt,.docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none">
+
+<script>
+// ==========================================
+// CONFIGURATION
+// ==========================================
+const display = document.getElementById('text-display');
+let isEditing = false;
+let isSpeaking = false;
+let isPaused = false;
+let synth = window.speechSynthesis;
+let utterance = null;
+let currentWordIndex = 0;
+let words = [];
+let wordNodes = [];
+let syllablesActive = false;
+
+// ==========================================
+// SIDEBAR TOGGLE
+// ==========================================
+const sidebar = document.getElementById('sidebar');
+const sidebarToggle = document.getElementById('sidebarToggle');
+let sidebarOpen = false;
+const isMobile = () => window.innerWidth <= 768;
+
+sidebarToggle.addEventListener('click', () => {
+  sidebarOpen = !sidebarOpen;
+  if (isMobile()) {
+    sidebar.classList.toggle('mobile-open', sidebarOpen);
+    sidebar.classList.toggle('collapsed', false);
+  } else {
+    sidebar.classList.toggle('collapsed', !sidebarOpen);
+  }
+  sidebarToggle.style.background = sidebarOpen ? 'var(--accent2)' : '';
+  sidebarToggle.style.color = sidebarOpen ? 'white' : '';
+  sidebarToggle.style.borderColor = sidebarOpen ? 'var(--accent2)' : '';
+});
+
+// ==========================================
+// DARK MODE
+// ==========================================
+document.getElementById('darkModeBtn').addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  document.getElementById('darkModeBtn').textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+});
+
+// ==========================================
+// FONT OPTIONS
+// ==========================================
+document.querySelectorAll('.font-option').forEach(opt => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('.font-option').forEach(o => o.classList.remove('active'));
+    opt.classList.add('active');
+    const font = opt.dataset.font;
+    display.style.fontFamily = `'${font}', sans-serif`;
+    document.documentElement.style.setProperty('--font-family', `'${font}', sans-serif`);
+  });
+});
+
+// ==========================================
+// SLIDERS
+// ==========================================
+const fontSizeRange = document.getElementById('fontSizeRange');
+const fontSizeVal = document.getElementById('fontSizeVal');
+fontSizeRange.addEventListener('input', () => {
+  const v = fontSizeRange.value + 'px';
+  display.style.fontSize = v;
+  fontSizeVal.textContent = v;
+});
+
+const lineHeightRange = document.getElementById('lineHeightRange');
+const lineHeightVal = document.getElementById('lineHeightVal');
+lineHeightRange.addEventListener('input', () => {
+  const v = (lineHeightRange.value / 10).toFixed(1);
+  display.style.lineHeight = v;
+  lineHeightVal.textContent = v;
+});
+
+const letterRange = document.getElementById('letterRange');
+const letterVal = document.getElementById('letterVal');
+letterRange.addEventListener('input', () => {
+  const v = (letterRange.value / 100).toFixed(2) + 'em';
+  display.style.letterSpacing = v;
+  letterVal.textContent = v;
+});
+
+const wordRange = document.getElementById('wordRange');
+const wordVal = document.getElementById('wordVal');
+wordRange.addEventListener('input', () => {
+  const v = (wordRange.value / 100).toFixed(2) + 'em';
+  display.style.wordSpacing = v;
+  wordVal.textContent = v;
+});
+
+const speedRange = document.getElementById('speedRange');
+const speedVal = document.getElementById('speedVal');
+speedRange.addEventListener('input', () => {
+  const v = (speedRange.value / 10).toFixed(1);
+  speedVal.textContent = v + '×';
+  if (utterance) utterance.rate = parseFloat(v);
+});
+
+// ==========================================
+// CONTRAST PRESETS
+// ==========================================
+document.querySelectorAll('.contrast-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.contrast-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const bg = btn.dataset.bg;
+    const text = btn.dataset.text;
+    const surface = btn.dataset.surface;
+    document.documentElement.style.setProperty('--bg', bg);
+    document.documentElement.style.setProperty('--text', text);
+    document.documentElement.style.setProperty('--surface', surface);
+    document.documentElement.style.setProperty('--surface2', surface);
+    document.documentElement.style.setProperty('--border', surface === '#ffffff' ? '#ddd' : surface);
+    // dark mode for night preset
+    if (bg === '#1a1a2e' || bg === '#000') {
+      document.body.classList.add('dark');
+    } else {
+      document.body.classList.remove('dark');
+    }
+  });
+});
+
+// ==========================================
+// SYLLABLE COLORING
+// ==========================================
+// French syllable rules (simplified but effective)
+function splitSyllables(word) {
+  word = word.toLowerCase();
+  const vowels = 'aeiouyàâäéèêëïîôùûüœæ';
+  
+  // Remove punctuation at start/end for processing
+  const prefix = word.match(/^[^a-zA-ZÀ-ÿ]*/)[0];
+  const suffix = word.match(/[^a-zA-ZÀ-ÿ]*$/)[0];
+  const core = word.slice(prefix.length, word.length - suffix.length);
+  
+  if (!core) return [word];
+  
+  const syllables = [];
+  let current = '';
+  let i = 0;
+  
+  while (i < core.length) {
+    const c = core[i];
+    current += c;
+    
+    if (vowels.includes(c)) {
+      // Look ahead: consonant + vowel = new syllable
+      if (i + 1 < core.length && !vowels.includes(core[i+1])) {
+        if (i + 2 < core.length && vowels.includes(core[i+2])) {
+          syllables.push(current);
+          current = '';
+        } else if (i + 2 < core.length && !vowels.includes(core[i+2]) && i + 3 < core.length && vowels.includes(core[i+3])) {
+          syllables.push(current + core[i+1]);
+          current = '';
+          i++;
+        } else {
+          syllables.push(current);
+          current = '';
+        }
+      } else if (i + 1 >= core.length || vowels.includes(core[i+1])) {
+        syllables.push(current);
+        current = '';
+      }
+    }
+    i++;
+  }
+  
+  if (current) {
+    if (syllables.length > 0) syllables[syllables.length-1] += current;
+    else syllables.push(current);
+  }
+  
+  return syllables.length > 0 ? syllables : [core];
+}
+
+function applyOriginalCase(original, lowered) {
+  let result = '';
+  for (let i = 0; i < original.length && i < lowered.length; i++) {
+    result += original[i] === original[i].toUpperCase() ? lowered[i].toUpperCase() : lowered[i];
+  }
+  return result + original.slice(lowered.length);
+}
+
+function colorSyllables() {
+  const c1 = document.getElementById('sylColor1').value;
+  const c2 = document.getElementById('sylColor2').value;
+  
+  const rawText = display.innerText;
+  if (!rawText.trim() || rawText.includes('Collez ou tapez')) return;
+  
+  syllablesActive = true;
+  
+  // Split into tokens (words + separators)
+  const tokens = rawText.split(/(\s+|[,.;:!?«»"'()\[\]{}\-–—\/\\|])/);
+  
+  let html = '';
+  let sylCount = 0;
+  
+  tokens.forEach(token => {
+    if (!token) return;
+    if (/^\s+$/.test(token) || /^[,.;:!?«»"'()\[\]{}\-–—\/\\|]$/.test(token)) {
+      html += token.replace(/\n/g, '<br>');
+      return;
+    }
+    
+    const syls = splitSyllables(token);
+    if (syls.length <= 1) {
+      // Single syllable word
+      const color = sylCount % 2 === 0 ? c1 : c2;
+      html += `<span class="word-card" style="color:${color};font-weight:700">${token}</span>`;
+      sylCount++;
+    } else {
+      // Rebuild with original casing
+      const html_word = syls.map((syl, idx) => {
+        const color = (sylCount + idx) % 2 === 0 ? c1 : c2;
+        return `<span style="color:${color};font-weight:700">${syl}</span>`;
+      }).join('');
+      html += `<span class="word-card">${html_word}</span>`;
+      sylCount += syls.length;
+    }
+  });
+  
+  display.innerHTML = html;
+}
+
+function clearSyllables() {
+  if (!syllablesActive) return;
+  const text = display.innerText;
+  syllablesActive = false;
+  setDisplayText(text);
+}
+
+function setDisplayText(text) {
+  if (!text || text.trim() === '') {
+    display.innerHTML = '<span class="placeholder-text">✨ Collez ou tapez votre texte ici…\n\nUtilisez le bouton "✏️ Éditer" pour écrire, ou "📋 Coller" pour importer du texte.\nEnsuite, explorez les paramètres ⚙️ pour adapter la lecture à vos besoins !</span>';
+    return;
+  }
+  display.innerText = text;
+}
+
+document.getElementById('sylBtn').addEventListener('click', colorSyllables);
+document.getElementById('sylToggle').addEventListener('change', (e) => {
+  if (e.target.checked) colorSyllables(); else clearSyllables();
+});
+document.getElementById('clearSylBtn').addEventListener('click', clearSyllables);
+
+// Update syllables when colors change
+document.getElementById('sylColor1').addEventListener('change', () => { if (syllablesActive) colorSyllables(); });
+document.getElementById('sylColor2').addEventListener('change', () => { if (syllablesActive) colorSyllables(); });
+
+// ==========================================
+// EDIT MODE
+// ==========================================
+const editBtn = document.getElementById('editModeBtn');
+editBtn.addEventListener('click', () => {
+  isEditing = !isEditing;
+  display.contentEditable = isEditing ? 'true' : 'false';
+  editBtn.textContent = isEditing ? '💾 Terminer' : '✏️ Éditer';
+  editBtn.classList.toggle('btn-primary', !isEditing);
+  editBtn.classList.toggle('btn-secondary', isEditing);
+  if (isEditing) {
+    // Clear placeholder
+    if (display.querySelector('.placeholder-text')) display.innerHTML = '';
+    display.focus();
+  }
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  stopSpeech();
+  syllablesActive = false;
+  setDisplayText('');
+});
+
+// ==========================================
+// IMPORT – File handling
+// ==========================================
+document.getElementById('importBtn').addEventListener('click', () => openModal('importModal'));
+document.getElementById('textImportBtn').addEventListener('click', () => openModal('importModal'));
+document.getElementById('cancelImport').addEventListener('click', () => closeModal('importModal'));
+
+// Browse button inside modal triggers file input
+document.getElementById('browseFileBtn').addEventListener('click', () => {
+  document.getElementById('fileInput').click();
+});
+
+// Confirm paste text
+document.getElementById('confirmImport').addEventListener('click', () => {
+  const txt = document.getElementById('importTextarea').value.trim();
+  if (txt) {
+    syllablesActive = false;
+    setDisplayText(txt);
+    document.getElementById('importTextarea').value = '';
+    closeModal('importModal');
+  }
+});
+
+// Drag & drop on dropzone
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropZone.style.borderColor = 'var(--accent2)';
+  dropZone.style.background = 'rgba(78,205,196,0.1)';
+});
+dropZone.addEventListener('dragleave', () => {
+  dropZone.style.borderColor = 'var(--border)';
+  dropZone.style.background = 'var(--surface2)';
+});
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.style.borderColor = 'var(--border)';
+  dropZone.style.background = 'var(--surface2)';
+  const file = e.dataTransfer.files[0];
+  if (file) handleFileImport(file);
+});
+
+// File input change
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) handleFileImport(file);
+  e.target.value = '';
+});
+
+function setImportStatus(msg, color) {
+  const el = document.getElementById('importStatus');
+  el.textContent = msg;
+  el.style.color = color || 'var(--accent2)';
+}
+
+async function handleFileImport(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  setImportStatus('⏳ Chargement en cours…');
+
+  try {
+    if (ext === 'txt') {
+      const text = await file.text();
+      syllablesActive = false;
+      setDisplayText(text);
+      setImportStatus('✅ Fichier TXT importé !');
+      setTimeout(() => closeModal('importModal'), 800);
+
+    } else if (ext === 'docx') {
+      if (typeof mammoth === 'undefined') {
+        setImportStatus('❌ Bibliothèque mammoth non chargée.', 'var(--accent1)');
+        return;
+      }
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await mammoth.extractRawText({ arrayBuffer });
+      const text = result.value.trim();
+      if (!text) { setImportStatus('⚠️ Aucun texte trouvé dans ce fichier.', 'orange'); return; }
+      syllablesActive = false;
+      setDisplayText(text);
+      setImportStatus('✅ Fichier DOCX importé !');
+      setTimeout(() => closeModal('importModal'), 800);
+
+    } else if (ext === 'pdf') {
+      // Load pdf.js dynamically
+      setImportStatus('⏳ Chargement de PDF.js…');
+      await loadPdfJs();
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let fullText = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const pageText = content.items.map(item => item.str).join(' ');
+        fullText += pageText + '\n\n';
+      }
+      fullText = fullText.trim();
+      if (!fullText) { setImportStatus('⚠️ Aucun texte trouvé (PDF image?).', 'orange'); return; }
+      syllablesActive = false;
+      setDisplayText(fullText);
+      setImportStatus('✅ Fichier PDF importé !');
+      setTimeout(() => closeModal('importModal'), 800);
+
+    } else {
+      setImportStatus('❌ Format non supporté. Utilisez .txt, .docx ou .pdf', 'var(--accent1)');
+    }
+  } catch(err) {
+    console.error(err);
+    setImportStatus('❌ Erreur lors de l\'import : ' + err.message, 'var(--accent1)');
+  }
+}
+
+function loadPdfJs() {
+  return new Promise((resolve, reject) => {
+    if (window.pdfjsLib) { resolve(); return; }
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    script.onload = () => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      resolve();
+    };
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
+
+// ==========================================
+// EXPORT
+// ==========================================
+document.getElementById('exportBtn').addEventListener('click', () => openModal('exportModal'));
+document.getElementById('cancelExport').addEventListener('click', () => closeModal('exportModal'));
+
+// Hover effect on export cards
+document.querySelectorAll('.export-card').forEach(card => {
+  card.addEventListener('mouseenter', () => {
+    card.style.borderColor = 'var(--accent2)';
+    card.style.transform = 'translateY(-3px)';
+    card.style.boxShadow = '0 6px 18px rgba(0,0,0,0.12)';
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.borderColor = 'var(--border)';
+    card.style.transform = '';
+    card.style.boxShadow = '';
+  });
+});
+
+function setExportStatus(msg, color) {
+  const el = document.getElementById('exportStatus');
+  el.textContent = msg;
+  el.style.color = color || 'var(--accent2)';
+}
+
+// ---- EXPORT TXT ----
+document.getElementById('exportTxt').addEventListener('click', () => {
+  const text = display.innerText;
+  if (!text.trim() || display.querySelector('.placeholder-text')) {
+    setExportStatus('⚠️ Aucun texte à exporter.', 'orange'); return;
+  }
+  setExportStatus('⏳ Création du fichier…');
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  downloadBlob(blob, 'dyslire-export.txt');
+  setExportStatus('✅ Fichier TXT téléchargé !');
+});
+
+// ---- EXPORT DOCX ----
+document.getElementById('exportDocx').addEventListener('click', async () => {
+  const text = display.innerText;
+  if (!text.trim() || display.querySelector('.placeholder-text')) {
+    setExportStatus('⚠️ Aucun texte à exporter.', 'orange'); return;
+  }
+  setExportStatus('⏳ Génération du DOCX…');
+  try {
+    await loadDocxLib();
+    const { Document, Packer, Paragraph, TextRun, AlignmentType } = window.docx;
+
+    // Gather current style settings
+    const fontSize = parseInt(display.style.fontSize || '18') * 2; // half-points
+    const fontFamily = (display.style.fontFamily || 'Nunito').replace(/['"]/g, '').split(',')[0].trim();
+    const lineSpacingPt = parseFloat(display.style.lineHeight || '1.8');
+
+    // Parse sylable colors from display HTML
+    const paragraphs = [];
+    const lines = display.innerHTML.split(/<br\s*\/?>/i);
+
+    for (const line of lines) {
+      // Strip HTML to get text runs with colors
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = line;
+      const runs = [];
+
+      function extractRuns(node) {
+        if (node.nodeType === 3) {
+          if (node.textContent) {
+            runs.push(new TextRun({
+              text: node.textContent,
+              font: fontFamily,
+              size: fontSize,
+            }));
+          }
+        } else if (node.nodeType === 1) {
+          const color = node.style && node.style.color ? rgbToHex(node.style.color) : null;
+          const bold = node.style && node.style.fontWeight === '700';
+          if (color && node.textContent) {
+            runs.push(new TextRun({
+              text: node.textContent,
+              font: fontFamily,
+              size: fontSize,
+              color: color,
+              bold: bold,
+            }));
+          } else {
+            node.childNodes.forEach(extractRuns);
+          }
+        }
+      }
+
+      tempDiv.childNodes.forEach(extractRuns);
+
+      if (runs.length === 0 && line.replace(/<[^>]*>/g,'').trim() === '') {
+        paragraphs.push(new Paragraph({ children: [] }));
+      } else if (runs.length > 0) {
+        paragraphs.push(new Paragraph({
+          children: runs,
+          spacing: { line: Math.round(lineSpacingPt * 240) }
+        }));
+      }
+    }
+
+    const doc = new Document({
+      sections: [{
+        properties: {
+          page: { size: { width: 11906, height: 16838 }, margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 } }
+        },
+        children: paragraphs.length > 0 ? paragraphs : [new Paragraph({ children: [new TextRun({ text: text, font: fontFamily, size: fontSize })] })]
+      }]
+    });
+
+    const blob = await Packer.toBlob(doc);
+    downloadBlob(blob, 'dyslire-export.docx');
+    setExportStatus('✅ Fichier DOCX téléchargé !');
+  } catch(err) {
+    console.error(err);
+    setExportStatus('❌ Erreur export DOCX : ' + err.message, 'var(--accent1)');
+  }
+});
+
+// ---- EXPORT PDF ----
+document.getElementById('exportPdf').addEventListener('click', () => {
+  const text = display.innerText;
+  if (!text.trim() || display.querySelector('.placeholder-text')) {
+    setExportStatus('⚠️ Aucun texte à exporter.', 'orange'); return;
+  }
+
+  try {
+    const { jsPDF } = window.jspdf;
+    if (!jsPDF) { setExportStatus('❌ jsPDF non chargé.', 'var(--accent1)'); return; }
+
+    setExportStatus('⏳ Génération du PDF…');
+
+    const fontSize = Math.max(10, Math.min(24, parseInt(display.style.fontSize || '18')));
+    const lineHeightMult = parseFloat(display.style.lineHeight || '1.8');
+
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const pageW = 210, pageH = 297, margin = 20;
+    const maxW = pageW - margin * 2;
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(fontSize);
+
+    let y = margin;
+    const lineH = fontSize * lineHeightMult * 0.3528; // pt to mm
+
+    // Parse colored runs from HTML
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = display.innerHTML;
+
+    // Process line by line via innerText lines
+    const rawLines = display.innerText.split('\n');
+
+    // We'll try to extract color info per span
+    const coloredSpans = [];
+    function collectSpans(node, inheritColor) {
+      if (node.nodeType === 3) {
+        coloredSpans.push({ text: node.textContent, color: inheritColor || null });
+      } else if (node.nodeType === 1) {
+        const col = (node.style && node.style.color) ? node.style.color : inheritColor;
+        node.childNodes.forEach(c => collectSpans(c, col));
+        if (node.tagName === 'BR') coloredSpans.push({ text: '\n', color: null });
+      }
+    }
+    collectSpans(tempDiv, null);
+
+    // Rebuild text with segments
+    let segments = [];
+    let currentSeg = { text: '', color: null };
+    for (const s of coloredSpans) {
+      if (s.color === currentSeg.color) {
+        currentSeg.text += s.text;
+      } else {
+        if (currentSeg.text) segments.push({ ...currentSeg });
+        currentSeg = { text: s.text, color: s.color };
+      }
+    }
+    if (currentSeg.text) segments.push(currentSeg);
+
+    // Simple line-wrap and render
+    function addPage() {
+      pdf.addPage();
+      y = margin;
+    }
+
+    function hexToRgb(hex) {
+      if (!hex) return null;
+      // Handle rgb() format from browser
+      const rgbMatch = hex.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+      if (rgbMatch) return [parseInt(rgbMatch[1]), parseInt(rgbMatch[2]), parseInt(rgbMatch[3])];
+      hex = hex.replace('#', '');
+      if (hex.length === 3) hex = hex.split('').map(c => c+c).join('');
+      return [parseInt(hex.substr(0,2),16), parseInt(hex.substr(2,2),16), parseInt(hex.substr(4,2),16)];
+    }
+
+    // Process each segment with line wrapping
+    let lineBuffer = [];
+    let lineWidth = 0;
+
+    function flushLine(forceNewLine) {
+      if (lineBuffer.length === 0 && !forceNewLine) return;
+      if (y + lineH > pageH - margin) addPage();
+      let x = margin;
+      for (const seg of lineBuffer) {
+        const rgb = seg.color ? hexToRgb(seg.color) : null;
+        if (rgb) pdf.setTextColor(rgb[0], rgb[1], rgb[2]);
+        else pdf.setTextColor(0, 0, 0);
+        pdf.text(seg.text, x, y);
+        x += pdf.getTextWidth(seg.text);
+      }
+      y += lineH;
+      lineBuffer = [];
+      lineWidth = 0;
+    }
+
+    for (const seg of segments) {
+      const words = seg.text.split(/(\n| )/);
+      for (const token of words) {
+        if (token === '\n') {
+          flushLine(true);
+          continue;
+        }
+        const w = pdf.getTextWidth(token);
+        if (lineWidth + w > maxW && lineBuffer.length > 0) {
+          flushLine(false);
+        }
+        lineBuffer.push({ text: token, color: seg.color });
+        lineWidth += w;
+      }
+    }
+    flushLine(true);
+
+    pdf.save('dyslire-export.pdf');
+    setExportStatus('✅ Fichier PDF téléchargé !');
+  } catch(err) {
+    console.error(err);
+    setExportStatus('❌ Erreur export PDF : ' + err.message, 'var(--accent1)');
+  }
+});
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function rgbToHex(rgb) {
+  if (!rgb) return null;
+  if (rgb.startsWith('#')) return rgb.replace('#', '');
+  const m = rgb.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+  if (!m) return null;
+  return [m[1], m[2], m[3]].map(n => parseInt(n).toString(16).padStart(2, '0')).join('');
+}
+
+// Load docx library dynamically
+function loadDocxLib() {
+  return new Promise((resolve, reject) => {
+    if (window.docx) { resolve(); return; }
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/docx@8.5.0/build/index.umd.js';
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('Impossible de charger la bibliothèque docx.'));
+    document.head.appendChild(script);
+  });
+}
+
+// ==========================================
+// SAMPLE TEXT
+// ==========================================
+document.getElementById('loadSampleBtn').addEventListener('click', () => {
+  stopSpeech();
+  syllablesActive = false;
+  setDisplayText(`La magie des livres
+
+Il était une fois un petit garçon nommé Léo qui aimait les histoires. Chaque soir, sa grand-mère lui lisait un conte avant de dormir. Les mots s'envolaient comme des papillons colorés et formaient des images dans sa tête.
+
+Un jour, Léo découvrit une bibliothèque cachée au fond du jardin. Les étagères montaient jusqu'au ciel et chaque livre brillait d'une lumière douce. Il en choisit un avec une couverture bleue étoilée.
+
+En ouvrant la première page, quelque chose d'extraordinaire se produisit : les personnages sortirent du livre et se mirent à danser autour de lui ! Un dragon vert souffla des bulles de savon. Une fée lui offrit une plume magique. Un chevalier en carton lui fit une révérence.
+
+Léo comprit alors que les livres étaient des portes vers des mondes infinis. Il sourit et commença à lire, mot après mot, syllabe après syllabe.`);
+});
+
+// ==========================================
+// READING RULER
+// ==========================================
+const ruler = document.getElementById('ruler');
+document.getElementById('rulerToggle').addEventListener('change', (e) => {
+  ruler.style.display = e.target.checked ? 'block' : 'none';
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (ruler.style.display === 'block') {
+    ruler.style.top = (e.clientY - 20) + 'px';
+  }
+});
+
+// ==========================================
+// NARROW MODE
+// ==========================================
+document.getElementById('narrowToggle').addEventListener('change', (e) => {
+  document.querySelector('.text-container').style.maxWidth = e.target.checked ? '600px' : '860px';
+});
+
+// ==========================================
+// SPEECH SYNTHESIS
+// ==========================================
+function getPlainText() {
+  return display.innerText.replace(/\n+/g, ' ').trim();
+}
+
+function setupWordHighlight(text) {
+  words = text.split(/\s+/).filter(w => w.length > 0);
+  currentWordIndex = 0;
+}
+
+function updateProgress(ratio) {
+  document.getElementById('progressFill').style.width = (ratio * 100) + '%';
+}
+
+function setStatus(msg) {
+  document.getElementById('statusBar').textContent = msg;
+}
+
+function highlightWord(idx) {
+  if (!document.getElementById('highlightToggle').checked) return;
+  // Remove previous highlights
+  display.querySelectorAll('.speaking').forEach(el => el.classList.remove('speaking'));
+  
+  const allTextNodes = [];
+  function walk(node) {
+    if (node.nodeType === 3) allTextNodes.push(node);
+    else node.childNodes.forEach(walk);
+  }
+  walk(display);
+  
+  // Find word position in text
+  let charCount = 0;
+  const targetWord = words[idx];
+  let found = false;
+  
+  allTextNodes.forEach(tn => {
+    if (found) return;
+    const text = tn.textContent;
+    const pos = text.toLowerCase().indexOf(targetWord ? targetWord.toLowerCase().replace(/[^a-zA-ZÀ-ÿ]/g,'') : '');
+    if (pos !== -1 && !found) {
+      try {
+        const range = document.createRange();
+        range.setStart(tn, pos);
+        range.setEnd(tn, Math.min(pos + targetWord.length, text.length));
+        const span = document.createElement('mark');
+        span.className = 'speaking';
+        span.style.background = 'rgba(78,205,196,0.4)';
+        span.style.borderRadius = '3px';
+        range.surroundContents(span);
+        span.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        found = true;
+      } catch(e) {}
+    }
+  });
+}
+
+function startSpeech(text) {
+  if (!synth) { alert("La synthèse vocale n'est pas disponible sur ce navigateur."); return; }
+  if (!text.trim()) { setStatus('Aucun texte'); return; }
+  
+  synth.cancel();
+  utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'fr-FR';
+  utterance.rate = parseFloat(speedRange.value) / 10;
+  utterance.pitch = 1;
+  
+  setupWordHighlight(text);
+  
+  utterance.onboundary = (event) => {
+    if (event.name === 'word') {
+      const charIdx = event.charIndex;
+      // Estimate word index
+      const textSoFar = text.substring(0, charIdx);
+      currentWordIndex = textSoFar.split(/\s+/).filter(w=>w.length>0).length;
+      updateProgress(charIdx / text.length);
+      highlightWord(currentWordIndex);
+      setStatus(`Mot ${currentWordIndex + 1} / ${words.length}`);
+    }
+  };
+
+  utterance.onend = () => {
+    isSpeaking = false;
+    isPaused = false;
+    updateProgress(1);
+    setTimeout(() => { updateProgress(0); setStatus('Terminé ✓'); }, 1000);
+    document.getElementById('playBtn').style.display = '';
+    document.getElementById('pauseBtn').style.display = 'none';
+    display.querySelectorAll('.speaking').forEach(el => {
+      const parent = el.parentNode;
+      parent.replaceChild(document.createTextNode(el.textContent), el);
+      parent.normalize();
+    });
+  };
+
+  utterance.onerror = (e) => {
+    setStatus('Erreur audio');
+    console.error('Speech error', e);
+  };
+
+  synth.speak(utterance);
+  isSpeaking = true;
+  setStatus('Lecture…');
+  document.getElementById('playBtn').style.display = 'none';
+  document.getElementById('pauseBtn').style.display = '';
+}
+
+function pauseSpeech() {
+  if (isSpeaking && !isPaused) {
+    synth.pause();
+    isPaused = true;
+    setStatus('Pause');
+    document.getElementById('pauseBtn').textContent = '▶';
+    document.getElementById('pauseBtn').title = 'Reprendre';
+  } else if (isPaused) {
+    synth.resume();
+    isPaused = false;
+    setStatus('Lecture…');
+    document.getElementById('pauseBtn').textContent = '⏸';
+    document.getElementById('pauseBtn').title = 'Pause';
+  }
+}
+
+function stopSpeech() {
+  synth.cancel();
+  isSpeaking = false;
+  isPaused = false;
+  updateProgress(0);
+  setStatus('Prêt');
+  document.getElementById('playBtn').style.display = '';
+  document.getElementById('pauseBtn').style.display = 'none';
+  document.getElementById('pauseBtn').textContent = '⏸';
+  display.querySelectorAll('.speaking').forEach(el => {
+    try {
+      const parent = el.parentNode;
+      if (parent) { parent.replaceChild(document.createTextNode(el.textContent), el); parent.normalize(); }
+    } catch(e) {}
+  });
+}
+
+document.getElementById('playBtn').addEventListener('click', () => {
+  startSpeech(getPlainText());
+});
+
+document.getElementById('pauseBtn').addEventListener('click', pauseSpeech);
+document.getElementById('stopBtn').addEventListener('click', stopSpeech);
+
+document.getElementById('readAllBtn').addEventListener('click', () => {
+  stopSpeech();
+  startSpeech(getPlainText());
+});
+
+document.getElementById('readSelBtn').addEventListener('click', () => {
+  const sel = window.getSelection();
+  const text = sel ? sel.toString().trim() : '';
+  if (text) {
+    stopSpeech();
+    startSpeech(text);
+  } else {
+    setStatus('Sélectionnez du texte d\'abord');
+    setTimeout(() => setStatus('Prêt'), 2000);
+  }
+});
+
+// Click on word to read from there
+display.addEventListener('click', (e) => {
+  if (isEditing) return;
+  const target = e.target.closest('.word-card');
+  if (target && !isSpeaking) {
+    startSpeech(target.textContent + ' ' + getTextAfterElement(target));
+  }
+});
+
+function getTextAfterElement(el) {
+  const all = display.innerText;
+  const pos = all.indexOf(el.textContent);
+  if (pos === -1) return '';
+  return all.slice(pos + el.textContent.length);
+}
+
+// ==========================================
+// MODAL HELPERS
+// ==========================================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+document.getElementById('helpBtn').addEventListener('click', () => openModal('helpModal'));
+document.getElementById('closeHelp').addEventListener('click', () => closeModal('helpModal'));
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// ==========================================
+// KEYBOARD SHORTCUTS
+// ==========================================
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+  if (e.key === ' ' && !isEditing) {
+    e.preventDefault();
+    if (!isSpeaking) startSpeech(getPlainText());
+    else pauseSpeech();
+  }
+  if (e.key === 'Escape') {
+    stopSpeech();
+    document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+  }
+});
+
+// ==========================================
+// INIT
+// ==========================================
+setStatus('Prêt 👍');
+</script>
+</body>
+</html>
